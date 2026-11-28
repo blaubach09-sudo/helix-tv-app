@@ -36,8 +36,17 @@ struct BaseItemDtoPosterLabel: View {
     }
 
     /// Helix TV: "Bluey · S1:E12" — the show name rides along on Home/Search thumbs, truncating before the locator does.
+    /// Helix TV: a tall episode poster reads like Plex — show name on top, "S11:E20" underneath.
+    private var isPortraitEpisode: Bool {
+        item.type == .episode && posterDisplayType == .portrait && (item.seriesName?.isEmpty == false)
+    }
+
+    private var titleText: String {
+        isPortraitEpisode ? (item.seriesName ?? item.displayTitle) : item.displayTitle
+    }
+
     private var episodeSeriesName: String? {
-        guard item.type == .episode, let seriesName = item.seriesName, !seriesName.isEmpty else { return nil }
+        guard item.type == .episode, !isPortraitEpisode, let seriesName = item.seriesName, !seriesName.isEmpty else { return nil }
 
         return seriesName
     }
@@ -131,7 +140,7 @@ struct BaseItemDtoPosterLabel: View {
             if isTitlePresented || hasSubtitle {
                 VStack(alignment: .leading, spacing: 2) {
                     if isTitlePresented {
-                        Text(item.displayTitle)
+                        Text(titleText)
                             .font(.footnote)
                             .multilineTextAlignment(.leading)
                             .lineLimit(hasSubtitle ? 1 : 2, reservesSpace: true)

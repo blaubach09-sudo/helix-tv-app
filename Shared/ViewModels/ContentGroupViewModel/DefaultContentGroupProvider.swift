@@ -65,6 +65,15 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
         return _makeGroups(userViews: resolvedUserViews)
     }
 
+    /// Helix TV: wide episode stills on the TV; tall show posters on the phone so every row matches.
+    private static var episodeRowDisplayType: PosterDisplayType {
+        #if os(tvOS)
+        .landscape
+        #else
+        .portrait
+        #endif
+    }
+
     private nonisolated(unsafe) static var didLoadUserViewsThisLaunch = false
 
     private static func fetchUserViews(_ userSession: UserSession) async throws -> [BaseItemDto] {
@@ -87,8 +96,7 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
         PosterGroup(
             id: "helix-continue-watching",
             library: ContinueWatchingLibrary(),
-            posterDisplayType: .landscape,
-            posterSize: .medium,
+            posterDisplayType: .portrait, // Helix TV: phone home is all tall posters, like Plex
             _viewContext: .isInResume
         )
         #endif
@@ -97,7 +105,7 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
         PosterGroup(
             id: "helix-new-episodes",
             library: NewEpisodesLibrary(),
-            posterDisplayType: .landscape
+            posterDisplayType: Self.episodeRowDisplayType
         )
 
         // Helix TV: Next Up now lives inside Continue Watching on both platforms
@@ -147,7 +155,7 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
             .map {
                 PosterGroup(
                     library: $0,
-                    posterDisplayType: .landscape
+                    posterDisplayType: Self.episodeRowDisplayType
                 )
             }
     }
