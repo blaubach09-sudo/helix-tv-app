@@ -379,8 +379,8 @@ class PagingLibraryViewModel<Library: PagingLibrary>: ViewModel, Identifiable {
                 elements = items
                 replacing = false
 
-                if offset == 0, let homeCacheKey, let encodable = response as? any Encodable {
-                    HelixHomeCache.write(encodable, key: homeCacheKey)
+                if offset == 0, let homeCacheKey {
+                    HelixHomeCache.writePage(response, key: homeCacheKey)
                 }
             } else {
                 elements.append(contentsOf: items.filter { elements[id: $0.id] == nil })
@@ -520,8 +520,7 @@ extension PagingLibraryViewModel: HelixHomeCacheable {
         homeCacheKey = key
 
         guard elements.isEmpty,
-              let decodableType = [PageElement].self as? any Decodable.Type,
-              let cached = HelixHomeCache.read(decodableType, key: key) as? [PageElement],
+              let cached = HelixHomeCache.readPage([PageElement].self, key: key),
               cached.isNotEmpty,
               let page = try? pageState(offset: 0, pageSize: pageSize),
               let items = try? materialize(cached, pageState: page)

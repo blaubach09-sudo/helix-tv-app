@@ -8,6 +8,7 @@
 
 import CryptoKit
 import Foundation
+import JellyfinAPI
 
 enum HelixHomeCache {
 
@@ -46,4 +47,42 @@ protocol HelixHomeCacheable: AnyObject {
     /// Turns on saving for this row and fills it from disk if a saved copy exists.
     /// Returns true when the row now has content to show.
     func seedFromHomeCache() -> Bool
+}
+
+/// Disk form of an ItemPatch (home rows hand back patches, which aren't Codable themselves).
+struct HelixCachedItemPatch: Codable {
+
+    let value: BaseItemDto
+    let fields: [String]
+    let userDataFields: [String]
+
+    init(_ patch: ItemPatch) {
+        self.value = patch.value
+        self.fields = Array(patch.fields)
+        self.userDataFields = Array(patch.userDataFields)
+    }
+
+    var patch: ItemPatch {
+        ItemPatch(value: value, fields: Set(fields), userDataFields: Set(userDataFields))
+    }
+}
+
+extension HelixHomeCache {
+
+    static func writePage(_ page: [some Any], key: String) {
+        if let patches = page as? [ItemPatch] {
+            write(patches.map(HelixCachedItemPatch.init), key: key)
+        } else if let encodable = page as? any Encodable {
+            write(encodable, key: key)
+        }
+    }
+
+    static func readPage<T>(_ type: [T].Type, key: String) -> [T]? {
+        if T.self == ItemPatch.self {
+            return read([HelixCachedItemPatch].self, key: key)?.map(\.patch) as? [T]
+        }
+        guard let decodableType = type as? any Decodable.Type else { return nil }
+
+        return read(decodableType, key: key) as? [T]
+    }
 }
