@@ -23,7 +23,6 @@ final class MPVMediaPlayer {
     /// remote link felt like a 2–3 s stall after letting go of the scrubber).
     let player = MPVPlayer(configuration: .init(
         audio: .init(audioSession: .hostManaged),
-        logLevel: .verbose, // TEMP: diagnose slow resume after scrubbing — revert to default
         rebufferDuration: .milliseconds(300)
     ))
     private let textSubtitles = TextSubtitlePresentation()
@@ -88,12 +87,7 @@ final class MPVMediaPlayer {
                 level = .warning
 
             default:
-                // TEMP (scrub diagnosis): keep seek/cache/network chatter, drop the rest
-                let prefix = String(message.prefix)
-                guard ["cplayer", "demux", "ffmpeg", "stream", "cache", "lavf", "mkv"].contains(where: { prefix.hasPrefix($0) })
-                else { return }
-
-                level = .debug
+                return
             }
 
             logger.log(level: level, "mpv [\(message.prefix)]: \(Self.redacted(message.message))")
