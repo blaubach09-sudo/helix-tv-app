@@ -41,27 +41,31 @@ struct HelixPlayhead: View {
             Image("helix-playhead-ribbon")
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .rotation3DEffect(.degrees(spin), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
             Image("helix-playhead-strip")
                 .resizable()
                 .aspectRatio(contentMode: .fit)
         }
         .frame(width: size, height: size)
+        // Spins flat (in the screen plane) so the mark never thins out; settles upright on release.
+        .rotationEffect(.degrees(spin))
         .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
         .animation(.spring(duration: 0.25), value: size)
-        .onChange(of: isActive, initial: true) { _, _ in
+        .onChange(of: isActive, initial: true) { _, active in
             guard !reduceMotion else {
                 spin = 0
                 return
             }
 
-            // Spin parked: a flat layer can't read as a DNA twist (see STATUS / helix spin idea)
-            if false {
-                withAnimation(.linear(duration: 1.6).repeatForever(autoreverses: false)) {
+            if active {
+                withAnimation(.linear(duration: 1.2).repeatForever(autoreverses: false)) {
                     spin = 360
                 }
             } else {
-                withAnimation(.easeOut(duration: 0.4)) {
+                // Finish to upright with a little bounce
+                var transaction = Transaction(animation: nil)
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { spin = spin.truncatingRemainder(dividingBy: 360) }
+                withAnimation(.spring(duration: 0.5, bounce: 0.35)) {
                     spin = 0
                 }
             }
