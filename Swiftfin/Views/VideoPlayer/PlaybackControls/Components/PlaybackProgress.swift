@@ -73,7 +73,7 @@ extension VideoPlayer.PlaybackControls {
         // MARK: - Helix playhead (phone: badge on a slim track; tvOS keeps the glowing spinning mark)
 
         private var playheadSize: CGFloat {
-            isScrubbing ? 40 : 30
+            isScrubbing ? 46 : 34
         }
 
         private var playheadX: CGFloat {

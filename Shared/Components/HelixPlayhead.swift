@@ -22,7 +22,8 @@ struct HelixPlayhead: View {
 
     let size: CGFloat
     let isActive: Bool
-    /// Phone style: the mark sits on a carbon disc with a thin gold ring — crisp on any picture, no glow, no spin.
+    /// Phone style: the full mark, outlined in black; while scrubbing only the orange ribbon (with its rungs)
+    /// turns around the gold film strip, which stays still and sharp.
     var badged: Bool = false
 
     @ContentBuilder
@@ -37,20 +38,34 @@ struct HelixPlayhead: View {
     @ContentBuilder
     private var badge: some View {
         ZStack {
-            Circle()
-                .fill(Color.helixCarbon)
-            Circle()
-                .strokeBorder(Color.helixGold, lineWidth: max(1.5, size * 0.055))
-            Image("helix-mark-vector")
+            Image("helix-playhead-ribbon")
                 .resizable()
-                .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
-                .padding(size * 0.17)
+                .rotation3DEffect(.degrees(spin), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
+            Image("helix-playhead-strip")
+                .resizable()
+                .aspectRatio(contentMode: .fit)
         }
         .frame(width: size, height: size)
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.55), radius: 4, y: 2)
+        .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
         .animation(.spring(duration: 0.25), value: size)
+        .onChange(of: isActive, initial: true) { _, _ in
+            guard !reduceMotion else {
+                spin = 0
+                return
+            }
+
+            // Spin parked: a flat layer can't read as a DNA twist (see STATUS / helix spin idea)
+            if false {
+                withAnimation(.linear(duration: 1.6).repeatForever(autoreverses: false)) {
+                    spin = 360
+                }
+            } else {
+                withAnimation(.easeOut(duration: 0.4)) {
+                    spin = 0
+                }
+            }
+        }
         .accessibilityHidden(true)
     }
 
