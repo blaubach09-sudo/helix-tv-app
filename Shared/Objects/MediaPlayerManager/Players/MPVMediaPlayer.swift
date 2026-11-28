@@ -19,7 +19,12 @@ final class MPVMediaPlayer {
     let displayTitle = MediaPlayerType.mpv.displayTitle
     let playbackProfile = PlaybackProfile.local(.mpv)
 
-    let player = MPVPlayer(configuration: .init(audio: .init(audioSession: .hostManaged)))
+    /// Helix TV: resume after a seek once ~0.3 s is buffered (mpv default waits a full second, which over the
+    /// remote link felt like a 2–3 s stall after letting go of the scrubber).
+    let player = MPVPlayer(configuration: .init(
+        audio: .init(audioSession: .hostManaged),
+        rebufferDuration: .milliseconds(300)
+    ))
     private let textSubtitles = TextSubtitlePresentation()
 
     @ObservationIgnored

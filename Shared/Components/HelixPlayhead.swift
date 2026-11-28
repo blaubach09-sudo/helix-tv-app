@@ -22,9 +22,40 @@ struct HelixPlayhead: View {
 
     let size: CGFloat
     let isActive: Bool
+    /// Phone style: the mark sits on a carbon disc with a thin gold ring — crisp on any picture, no glow, no spin.
+    var badged: Bool = false
 
     @ContentBuilder
     var body: some View {
+        if badged {
+            badge
+        } else {
+            spinningMark
+        }
+    }
+
+    @ContentBuilder
+    private var badge: some View {
+        ZStack {
+            Circle()
+                .fill(Color.helixCarbon)
+            Circle()
+                .strokeBorder(Color.helixGold, lineWidth: max(1.5, size * 0.055))
+            Image("helix-mark-vector")
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .padding(size * 0.17)
+        }
+        .frame(width: size, height: size)
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.55), radius: 4, y: 2)
+        .animation(.spring(duration: 0.25), value: size)
+        .accessibilityHidden(true)
+    }
+
+    @ContentBuilder
+    private var spinningMark: some View {
         Image("helix-mark-vector")
             .resizable()
             .aspectRatio(contentMode: .fit)

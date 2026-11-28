@@ -70,12 +70,10 @@ extension VideoPlayer.PlaybackControls {
             viewState.isScrubbing
         }
 
-        // MARK: - Helix playhead + trail (phone sizes; the tvOS player has the same treatment)
-
-        private let trailLength: CGFloat = 90
+        // MARK: - Helix playhead (phone: badge on a slim track; tvOS keeps the glowing spinning mark)
 
         private var playheadSize: CGFloat {
-            isScrubbing ? 44 : 28
+            isScrubbing ? 40 : 30
         }
 
         private var playheadX: CGFloat {
@@ -84,26 +82,10 @@ extension VideoPlayer.PlaybackControls {
             return sliderSize.width * scrubbedProgress
         }
 
-        /// A soft, brighter gold glow that fades in behind the playhead along the played segment.
-        @ContentBuilder
-        private var helixTrail: some View {
-            let width = min(trailLength, max(0, playheadX))
-            LinearGradient(
-                colors: [.clear, Color.white.opacity(0.6)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .frame(width: width, height: isScrubbing ? 20 : 10)
-            .clipShape(Capsule())
-            .blendMode(.plusLighter)
-            .offset(x: max(0, playheadX - width))
-            .allowsHitTesting(false)
-        }
-
         /// The Helix mark rides the track, centred on it like a native playhead.
         @ContentBuilder
         private var helixPlayhead: some View {
-            HelixPlayhead(size: playheadSize, isActive: isScrubbing)
+            HelixPlayhead(size: playheadSize, isActive: isScrubbing, badged: true)
                 .offset(x: playheadX - playheadSize / 2)
                 .allowsHitTesting(false)
         }
@@ -218,7 +200,7 @@ extension VideoPlayer.PlaybackControls {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: isScrubbing ? 20 : 10)
+                .frame(height: isScrubbing ? 12 : 5) // Helix TV: slim at rest, grows while scrubbing
                 .foregroundStyle(mediaSession.canSeek ? Color.helixGold : Color.gray) // Helix TV: gold track
                 .phaseAnimator(isLoading && !reduceMotion ? [false, true] : [false]) { content, dimmed in
                     content.opacity(dimmed ? 0.8 : 1)
@@ -263,7 +245,6 @@ extension VideoPlayer.PlaybackControls {
                 } else {
                     capsuleSlider
                         .trackingSize($sliderSize)
-                        .overlay(alignment: .leading) { helixTrail }
                         .overlay(alignment: .leading) { helixPlayhead }
                         .accessibilityElement()
                         .accessibilityLabel(L10n.playbackPosition)
