@@ -679,6 +679,18 @@ extension VideoPlayer {
         }
 
         private var canAutoDismiss: Bool {
+            #if os(tvOS)
+            // Helix TV: on the TV the controls fade 10 s after the last press while playing, unless the
+            // viewer is scrubbing, paused, in a drawer/menu, or a seek is in flight. The stricter upstream
+            // rules (focus bookkeeping, display-mode switching) could leave the controls up forever.
+            return presentation != .hidden
+                && !isScrubbing
+                && !isPresentingSupplement
+                && interactions.isEmpty
+                && !isPresentingCloseConfirmation
+                && mediaSession?.playbackRequestStatus != .paused
+                && mediaSession?.activity != .seeking
+            #else
             guard presentation != .hidden,
                   !isTabletop,
                   !isScrubbing,
@@ -695,16 +707,8 @@ extension VideoPlayer {
 
             #endif
 
-            #if os(tvOS)
-            // Menus take focus out of the player, including nested system menus.
-            // Resume the countdown only after focus returns to our controls.
-            guard !isPresentingCloseConfirmation,
-                  !isFocusOutsidePlayer
-            else { return false }
-
-            #endif
-
             return true
+            #endif
         }
 
         private var autoDismissInterval: TimeInterval {
