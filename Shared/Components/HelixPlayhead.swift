@@ -57,7 +57,7 @@ struct HelixPlayhead: View {
             }
 
             if active {
-                withAnimation(.linear(duration: 4).repeatForever(autoreverses: false)) {
+                withAnimation(.linear(duration: 7).repeatForever(autoreverses: false)) {
                     spin = 360
                 }
             } else {
