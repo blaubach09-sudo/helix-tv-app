@@ -29,12 +29,28 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
     func makeGroups(environment: Empty) async throws -> [any ContentGroup] {
         guard let userSession else { return [] }
 
-        let parameters = Paths.GetUserViewsParameters(userID: userSession.user.id)
-        let userViewsPath = Paths.getUserViews(parameters: parameters)
-        let userViews = try await userSession.send(userViewsPath)
+        // Helix TV: on a cold launch use the saved library list so the home screen can paint at once;
+        // the fresh list is fetched in the background and used from the next refresh on.
+        let viewsCacheKey = "v1|views|\(userSession.user.id)"
+        let allUserViews: [BaseItemDto]
+
+        if !Self.didLoadUserViewsThisLaunch, let cached = HelixHomeCache.read([BaseItemDto].self, key: viewsCacheKey) {
+            allUserViews = cached
+            Task {
+                if let fresh = try? await Self.fetchUserViews(userSession) {
+                    HelixHomeCache.write(fresh, key: viewsCacheKey)
+                    Self.didLoadUserViewsThisLaunch = true
+                }
+            }
+        } else {
+            allUserViews = try await Self.fetchUserViews(userSession)
+            HelixHomeCache.write(allUserViews, key: viewsCacheKey)
+            Self.didLoadUserViewsThisLaunch = true
+        }
+
         let excludedLibraryIDs = userSession.userData.configuration?.latestItemsExcludes ?? []
 
-        let resolvedUserViews = (userViews.value.items ?? [])
+        let resolvedUserViews = allUserViews
             .subtracting(excludedLibraryIDs, using: \.id)
             .intersecting(
                 [
@@ -47,6 +63,14 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
             )
 
         return _makeGroups(userViews: resolvedUserViews)
+    }
+
+    private nonisolated(unsafe) static var didLoadUserViewsThisLaunch = false
+
+    private static func fetchUserViews(_ userSession: UserSession) async throws -> [BaseItemDto] {
+        let parameters = Paths.GetUserViewsParameters(userID: userSession.user.id)
+        let userViews = try await userSession.send(Paths.getUserViews(parameters: parameters))
+        return userViews.value.items ?? []
     }
 
     @ContentGroupBuilder

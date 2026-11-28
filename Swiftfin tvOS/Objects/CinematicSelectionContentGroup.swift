@@ -199,3 +199,14 @@ private enum CinematicSelectionLayout {
 
     static let logoMaxHeight: CGFloat = 100
 }
+
+/// Helix TV: instant home screen — the hero paints from the saved rows too
+extension CinematicSelectionContentGroupViewModel: HelixHomeCacheable {
+
+    func seedFromHomeCache() -> Bool {
+        let resume = resumeViewModel.seedFromHomeCache()
+        let nextUp = nextUpViewModel.seedFromHomeCache()
+        let recentlyAdded = recentlyAddedViewModel.seedFromHomeCache()
+        return resume || nextUp || recentlyAdded
+    }
+}

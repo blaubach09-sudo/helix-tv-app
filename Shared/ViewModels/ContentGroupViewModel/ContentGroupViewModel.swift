@@ -137,7 +137,20 @@ final class ContentGroupViewModel<Provider: ContentGroupProvider>: ViewModel {
         let newGroups = try await provider.makeGroups(environment: provider.environment)
         try Task.checkCancellation()
 
-        await refreshViewModels(in: newGroups, inBackground: false)
+        // Helix TV: paint the home screen from the on-disk copy, then refresh in the background
+        var seeded = false
+        if provider is DefaultContentGroupProvider {
+            for viewModel in uniqueViewModels(in: newGroups) {
+                if let cacheable = viewModel as? any HelixHomeCacheable, cacheable.seedFromHomeCache() {
+                    seeded = true
+                }
+            }
+            if seeded {
+                candidateGroups = newGroups
+            }
+        }
+
+        await refreshViewModels(in: newGroups, inBackground: seeded)
         try Task.checkCancellation()
 
         candidateGroups = newGroups

@@ -112,6 +112,8 @@ class PagingLibraryViewModel<Library: PagingLibrary>: ViewModel, Identifiable {
     }
 
     private var generation = 0
+    @ObservationIgnored
+    fileprivate var homeCacheKey: String?
     private var hasNextPage: Bool
     private var hasNextSearchPage: Bool
     private var hasPendingStoreRefresh = false
@@ -376,6 +378,10 @@ class PagingLibraryViewModel<Library: PagingLibrary>: ViewModel, Identifiable {
             if replacing {
                 elements = items
                 replacing = false
+
+                if offset == 0, let homeCacheKey, let encodable = response as? any Encodable {
+                    HelixHomeCache.write(encodable, key: homeCacheKey)
+                }
             } else {
                 elements.append(contentsOf: items.filter { elements[id: $0.id] == nil })
             }
@@ -501,5 +507,27 @@ extension PagingLibraryViewModel where Element: LibraryElement {
             environment: environment,
             elements: displayedElements
         )
+    }
+}
+
+/// Helix TV: instant home screen (see HelixHomeCache)
+extension PagingLibraryViewModel: HelixHomeCacheable {
+
+    func seedFromHomeCache() -> Bool {
+        guard let userID = userSession?.user.id else { return false }
+
+        let key = "v1|\(userID)|\(String(reflecting: Library.self))|\(library.parent.pagingLibraryID)|\(pageSize)"
+        homeCacheKey = key
+
+        guard elements.isEmpty,
+              let decodableType = [PageElement].self as? any Decodable.Type,
+              let cached = HelixHomeCache.read(decodableType, key: key) as? [PageElement],
+              cached.isNotEmpty,
+              let page = try? pageState(offset: 0, pageSize: pageSize),
+              let items = try? materialize(cached, pageState: page)
+        else { return false }
+
+        elements = IdentifiedArray(items, uniquingIDsWith: { existing, _ in existing })
+        return elements.isNotEmpty
     }
 }

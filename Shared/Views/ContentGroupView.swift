@@ -111,12 +111,17 @@ struct ContentGroupView<Provider: ContentGroupProvider>: View {
                     #endif
 
             case .initial, .refreshing:
-                ProgressView()
-                    #if os(tvOS)
-                        .coordinatedFocus(.placeholder)
-                    #endif
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .ignoresSafeArea(edges: .all)
+                if viewModel.groups.isNotEmpty {
+                    // Helix TV: rows painted from the saved copy while fresh data loads
+                    contentView
+                } else {
+                    ProgressView()
+                        #if os(tvOS)
+                            .coordinatedFocus(.placeholder)
+                        #endif
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .ignoresSafeArea(edges: .all)
+                }
             }
         }
     }
