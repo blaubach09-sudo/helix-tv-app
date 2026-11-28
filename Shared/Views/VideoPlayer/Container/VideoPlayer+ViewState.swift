@@ -381,12 +381,16 @@ extension VideoPlayer {
         var panHandlingAction: any _PanHandlingAction?
         var didSwipe: Bool = false
         var lastTapLocation: CGPoint?
+        /// Helix TV: a single tap waits briefly so a quick second tap becomes a jump instead of popping the controls.
+        var pendingSingleTap: Task<Void, Never>?
 
         var isAccessibilityFocusOnVideo: Bool = false {
             didSet { refreshAutoDismiss() }
         }
 
         func cancelTapGesture() {
+            pendingSingleTap?.cancel()
+            pendingSingleTap = nil
             lastTapLocation = nil
             jumpProgressObserver.timer.stop()
             jumpProgressObserver.reset()

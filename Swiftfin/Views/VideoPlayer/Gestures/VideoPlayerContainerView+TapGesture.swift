@@ -112,9 +112,20 @@ extension VideoPlayer.UIContainerViewController {
             }
         }
 
-        // Respond to the first tap immediately and keep controls hidden during subsequent seek taps.
-        if !isMultiTap {
-            performSingleTapGesture()
+        // Helix TV: hold a lone tap for a beat (like YouTube). A second tap on the same side within the
+        // window becomes a jump and the controls never flash; otherwise the tap toggles the controls.
+        if isMultiTap {
+            viewState.pendingSingleTap?.cancel()
+            viewState.pendingSingleTap = nil
+        } else {
+            viewState.pendingSingleTap?.cancel()
+            viewState.pendingSingleTap = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(260))
+                guard !Task.isCancelled, let self else { return }
+
+                self.viewState.pendingSingleTap = nil
+                self.performSingleTapGesture()
+            }
         }
 
         let side = side(
