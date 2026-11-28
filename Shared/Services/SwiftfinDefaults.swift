@@ -355,7 +355,7 @@ extension Defaults.Keys {
             }
 
             static var appMaximumBitrate: Key<PlaybackBitrate> {
-                UserKey("appMaximumBitrate", default: .auto)
+                UserKey("appMaximumBitrate", default: .max) // Helix TV: original quality, no pre-play speed test (like Plex)
             }
 
             static var appMaximumBitrateTest: Key<PlaybackBitrateTestSize> {

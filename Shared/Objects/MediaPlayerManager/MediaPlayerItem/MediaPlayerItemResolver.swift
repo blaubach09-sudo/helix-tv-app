@@ -185,7 +185,18 @@ enum MediaPlayerItemResolver {
 
         let testSize = configuration.bitrateTestSize
         let start = ContinuousClock.now
-        _ = try await userSession.send(Paths.getBitrateTestBytes(size: testSize.rawValue))
+
+        // Helix TV: never let a slow moment block playback — give the test 2.5 s, then play the original.
+        let finished = await withTaskGroup(of: Bool.self) { group in
+            group.addTask { await (try? userSession.send(Paths.getBitrateTestBytes(size: testSize.rawValue))) != nil }
+            group.addTask { try? await Task.sleep(for: .milliseconds(2500))
+                return false
+            }
+            let first = await group.next() ?? false
+            group.cancelAll()
+            return first
+        }
+        guard finished else { return PlaybackBitrate.max.rawValue }
 
         let seconds = max(start.duration(to: .now).seconds, 0.001)
         let measuredBitrate = Double(testSize.rawValue * 8) / seconds
