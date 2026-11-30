@@ -35,28 +35,27 @@ extension SeriesEpisodeContentGroup {
             router.route(to: .library(library: season.library))
         }
 
+        /// Helix TV: a season page already lists every episode right below, so the heading is just a
+        /// heading ("Season 12 · 22 episodes"), like Plex — it no longer opens a grid of identical posters.
         @ContentBuilder
         private func singleSeasonButton(
             _ season: PagingLibraryViewModel<EpisodeLibrary>
         ) -> some View {
-            Button {
-                openEpisodes(for: season)
-            } label: {
-                HStack(spacing: 3) {
-                    Text(season.library.parent.displayTitle)
-                        .font(.title3)
-                        .fontWeight(.semibold)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(season.library.parent.displayTitle)
+                    .font(.title3)
+                    .fontWeight(.semibold)
 
-                    Image(systemName: "chevron.forward")
-                        .font(.title3)
+                if season.state == .content, season.elements.isNotEmpty {
+                    Text(season.elements.count == 1 ? "1 episode" : "\(season.elements.count) episodes")
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
-            .foregroundStyle(.primary, .secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .edgePadding(.horizontal)
-            .accessibilityAction(named: Text(L10n.openLibrary)) {
-                openEpisodes(for: season)
-            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
         }
 
         @ContentBuilder
@@ -113,15 +112,7 @@ extension SeriesEpisodeContentGroup {
                     selectedSeason?.library.parent.displayTitle ?? L10n.episodes,
                     systemImage: "chevron.down"
                 ) {
-                    Button(L10n.allEpisodes, systemImage: "list.bullet") {
-                        if let selectedSeason {
-                            openEpisodes(for: selectedSeason)
-                        }
-                    }
-                    .disabled(selectedSeason == nil)
-
-                    Divider()
-
+                    // Helix TV: no "All Episodes" grid — the list below already shows the season
                     Picker(L10n.seasons, selection: $selection) {
                         ForEach(seasons) { season in
                             Text(season.library.parent.displayTitle)
