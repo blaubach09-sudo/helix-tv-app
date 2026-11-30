@@ -239,7 +239,7 @@ final class MediaSegmentObserver {
 
         store.publish(.init(id: id, action: active.action == .skip ? keep : perform, onDismiss: keep) {
             if active.action == .ask {
-                Label(L10n.skip, systemImage: "forward.end.fill")
+                Label(Self.skipTitle(for: active.segment.type), systemImage: "forward.end.fill")
             } else {
                 MediaSegmentCountdownLabel(
                     duration: TimeInterval(configuration.skipDelay),
@@ -248,5 +248,17 @@ final class MediaSegmentObserver {
                 )
             }
         })
+    }
+
+    /// Helix TV: say what gets skipped, like Plex ("Skip Intro", "Skip Credits")
+    private static func skipTitle(for type: MediaSegmentType) -> String {
+        switch type {
+        case .intro: "Skip Intro"
+        case .outro: "Skip Credits"
+        case .recap: "Skip Recap"
+        case .preview: "Skip Preview"
+        case .commercial: "Skip Ad"
+        default: L10n.skip
+        }
     }
 }

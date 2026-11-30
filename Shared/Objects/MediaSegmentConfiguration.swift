@@ -11,7 +11,7 @@ import JellyfinAPI
 @DefaultDecodable
 struct MediaSegmentConfiguration: Hashable, Storable, WithDefaultValue {
 
-    var actions: [MediaSegmentType: MediaSegmentAction] = [.intro: .ask, .outro: .ask]
+    var actions: [MediaSegmentType: MediaSegmentAction] = [.recap: .ask, .intro: .ask, .outro: .ask] // Helix TV: + Skip Recap
     var skipDelay: Int = 5
     var repeatMode: MediaSegmentRepeatMode = .once
 
