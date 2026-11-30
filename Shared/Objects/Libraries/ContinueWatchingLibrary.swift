@@ -11,7 +11,7 @@ import Foundation
 import JellyfinAPI
 
 /// Helix TV: the phone's "Continue Watching" row = in-progress items first, then Next Up for the shows
-/// you are watching, de-duplicated — the same list the Apple TV hero shows, so the row never empties
+/// you are watching, one card per show — the same list the Apple TV hero shows, so the row never empties
 /// just because the last episode was finished. Single page.
 struct ContinueWatchingLibrary: BaseItemKindLibrary {
 
@@ -51,12 +51,13 @@ struct ContinueWatchingLibrary: BaseItemKindLibrary {
         let resume = try await pageState.items(from: resumeResponse)
         let nextUp = try await pageState.items(from: nextUpResponse)
 
-        var seen = Set(resume.compactMap(\.value.id))
-        var merged = resume
-        for patch in nextUp {
-            guard let id = patch.value.id, !seen.contains(id) else { continue }
+        // one card per show (like Plex): the in-progress episode wins; Next Up only fills in
+        // shows with nothing half-watched. Movies key on their own id.
+        var seen = Set<String>()
+        var merged: [ItemPatch] = []
+        for patch in resume + nextUp {
+            guard let key = patch.value.seriesID ?? patch.value.id, seen.insert(key).inserted else { continue }
 
-            seen.insert(id)
             merged.append(patch)
         }
         return merged

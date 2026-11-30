@@ -157,12 +157,14 @@ final class CinematicSelectionContentGroupViewModel: ViewModel, WithRefresh {
         resumeViewModel.elements.isNotEmpty || nextUpViewModel.elements.isNotEmpty
     }
 
-    /// In-progress items first, then the next unwatched episode of each show being watched.
+    /// In-progress items first, then the next unwatched episode of each show being watched —
+    /// one card per show (the half-watched episode wins), like Plex.
     var continueWatchingItems: [ResumeItemsLibrary.Element] {
-        let resume = Array(resumeViewModel.elements.elements)
-        let seen = Set(resume.map(\.id))
-        let nextUp = nextUpViewModel.elements.elements.filter { !seen.contains($0.id) }
-        return resume + nextUp
+        var seen = Set<String>()
+        return (Array(resumeViewModel.elements.elements) + Array(nextUpViewModel.elements.elements)).filter { element in
+            let key = element.snapshot.seriesID ?? element.snapshot.id ?? "\(element.id)"
+            return seen.insert(key).inserted
+        }
     }
 
     var recentlyAddedViewModel: PagingLibraryViewModel<RecentlyAddedLibrary> {

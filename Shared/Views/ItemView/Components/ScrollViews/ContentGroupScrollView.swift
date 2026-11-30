@@ -44,35 +44,60 @@ extension ItemView {
             }
         }
 
+        /// Helix TV: Plex-style page. The backdrop sits behind the title with a soft dark fade on the
+        /// left (so the description reads cleanly), and fades out into one smooth color taken from
+        /// the artwork. Scrolling down to episodes/cast leaves just that clean color.
         @ContentBuilder
         private var background: some View {
-            AlternateLayoutView {
-                Color.clear
-            } content: {
-                ImageView(backgroundImageItem.imageSources(
-                    for: .landscape,
-                    environment: .init(maxWidth: 1920)
-                ))
-                .failure {
-                    Color.black
+            ZStack {
+                HelixAmbientBackground(tint: HelixAmbient.tint(for: backgroundImageItem))
+
+                AlternateLayoutView {
+                    Color.clear
+                } content: {
+                    ImageView(backgroundImageItem.imageSources(
+                        for: .landscape,
+                        environment: .init(maxWidth: 1920)
+                    ))
+                    .placeholder { _ in EmptyView() }
+                    .failure { EmptyView() }
+                    .aspectRatio(contentMode: .fill)
                 }
-                .aspectRatio(contentMode: .fill)
+                .overlay {
+                    // left + lower scrim: title, buttons and description sit on calm dark art
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color.helixCarbon.opacity(0.85), location: 0),
+                            .init(color: Color.helixCarbon.opacity(0.55), location: 0.5),
+                            .init(color: .clear, location: 0.85),
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0.2),
+                            .init(color: Color.helixCarbon.opacity(0.6), location: 0.7),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .black, location: 0),
+                            .init(color: .black, location: 0.45),
+                            .init(color: .clear, location: 0.92),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .opacity(isHeaderFocused ? 1 : 0)
             }
             .accessibilityHidden(true)
-            .overlay {
-                Rectangle()
-                    .fill(Material.regular)
-                    .mask(gradient: .linear) {
-                        if isHeaderFocused {
-                            (location: 0.3, opacity: 0)
-                        } else {
-                            (location: 0, opacity: 1)
-                        }
-
-                        (location: 1, opacity: 1)
-                    }
-            }
-            .animation(.linear(duration: 0.2), value: isHeaderFocused)
+            .animation(.easeInOut(duration: 0.45), value: isHeaderFocused)
         }
 
         @ContentBuilder
