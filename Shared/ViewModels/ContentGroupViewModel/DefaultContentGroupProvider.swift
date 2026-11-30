@@ -66,12 +66,9 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
     }
 
     /// Helix TV: wide episode stills on the TV; tall show posters on the phone so every row matches.
+    /// Helix TV: vertical posters on every home row, both platforms (Plex does the same on Apple TV)
     private static var episodeRowDisplayType: PosterDisplayType {
-        #if os(tvOS)
-        .landscape
-        #else
         .portrait
-        #endif
     }
 
     private nonisolated(unsafe) static var didLoadUserViewsThisLaunch = false

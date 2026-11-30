@@ -21,7 +21,13 @@ enum PosterSubtitleField: String, CaseIterable, Displayable, Storable {
     case year
 
     /// Fetch these with poster collections so changing labels needs no per-item requests.
-    static let itemFields: [ItemFields] = [.mediaStreams, .genres, .studios, .dateCreated] // Helix TV: dateCreated feeds the NEW badge
+    static let itemFields: [ItemFields] = [
+        .mediaStreams,
+        .genres,
+        .studios,
+        .dateCreated,
+        .overview
+    ] // Helix TV: dateCreated feeds the NEW badge; overview feeds the tvOS home info panel
 
     var displayTitle: String {
         switch self {

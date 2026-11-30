@@ -45,8 +45,13 @@ enum HelixAmbient {
     static func tint(for poster: AnyPoster?) -> Color? {
         guard let poster else { return nil }
 
-        // the poster art you're looking at first (what Plex keys off), then the backdrop
-        for displayType in [PosterDisplayType.portrait, .landscape] {
+        // library items: use the DTO's blurhash table, which also carries the parent series'
+        // backdrop hashes (an episode's own image sources don't)
+        if let entry = poster._poster as? ItemEntry, let tint = tint(for: entry.snapshot) {
+            return tint
+        }
+
+        for displayType in [PosterDisplayType.landscape, .portrait] {
             let sources = poster.imageSources(for: displayType, environment: .default)
             if let hash = sources.lazy.compactMap(\.blurHash).first, let tint = tint(blurHash: hash) {
                 return tint
@@ -56,9 +61,14 @@ enum HelixAmbient {
     }
 
     static func tint(for item: BaseItemDto) -> Color? {
-        let order: [ImageType] = [.primary, .backdrop, .thumb]
-        for type in order {
-            if let hash = item.imageBlurHashes?[type]?.values.first, let tint = tint(blurHash: hash) {
+        // the big artwork first, like Plex (Bob's Burgers = red, White Collar = teal)
+        let hashes = item.imageBlurHashes
+        let backdropTag = item.backdropImageTags?.first ?? item.parentBackdropImageTags?.first
+        if let backdropTag, let hash = hashes?[.backdrop]?[backdropTag], let tint = tint(blurHash: hash) {
+            return tint
+        }
+        for type in [ImageType.backdrop, .thumb, .primary] {
+            if let hash = hashes?[type]?.values.first, let tint = tint(blurHash: hash) {
                 return tint
             }
         }

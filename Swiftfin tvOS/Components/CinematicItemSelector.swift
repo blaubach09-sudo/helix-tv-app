@@ -69,51 +69,61 @@ struct CinematicItemSelector<Item: Poster, TopContent: View>: View {
                 }
 
                 if let title {
+                    // Helix TV: same heading style as every other row (Plex)
                     Text(title)
-                        .font(.caption)
+                        .font(.title3)
                         .fontWeight(.semibold)
-                        .textCase(.uppercase)
-                        .tracking(2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
                         .edgePadding(.horizontal)
+                        .padding(.top, 8)
                 }
 
                 // TODO: fix intrinsic content sizing without frame
+                // Helix TV: vertical posters with progress bars, like Plex's Continue Watching
                 PosterHStack(
                     elements: items,
-                    displayType: .landscape,
+                    displayType: .portrait,
                     size: .medium
                 ) { item, _ in
                     action(item)
                 }
-                .frame(height: 320) // Helix TV: shorter hero row
+                .frame(height: 440)
             }
         }
-        .background(alignment: .top) {
+        .background(alignment: .topTrailing) {
+            // Helix TV: Plex-style art — rests top-right and fades left/down into the ambient color
             FadeContentTransitionView(
                 item: resolvedSelectedPoster,
-                debounce: 0.5
+                duration: 0.5,
+                debounce: 0.3
             ) { item in
                 ImageView(item?.imageSources(for: .landscape, environment: .init(viewContext: .isBackdrop)) ?? [])
-                    .failure {
-                        EmptyView()
-                    }
-                    .aspectRatio(contentMode: .fill)
+                    .placeholder { _ in EmptyView() }
+                    .failure { EmptyView() }
+                    .aspectRatio(16 / 9, contentMode: .fill)
             }
-            .overlay {
-                Color.black
-                    .mask(gradient: .linear) {
-                        (location: 0.5, opacity: 0)
-                        (location: 0.6, opacity: 0.4)
-                        (location: 1, opacity: 1)
-                    }
+            .frame(width: 1920 * 0.68, height: 1920 * 0.68 * 9 / 16)
+            .clipped()
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black.opacity(0.75), location: 0.45),
+                        .init(color: .black, location: 1)
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .mask(
+                    LinearGradient(
+                        stops: [.init(color: .black, location: 0.4), .init(color: .clear, location: 1)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
             }
-            .frame(height: parentFrame.height)
-            .mask(gradient: .linear) {
-                (location: 0.82, opacity: 1)
-                (location: 0.94, opacity: 0.55)
-                (location: 1, opacity: 0)
-            }
+            .opacity(0.55)
+            .ignoresSafeArea()
         }
         .onChange(of: focusedPoster) {
             updateSelectedPoster()

@@ -75,26 +75,27 @@ struct CinematicSelectionContentGroup: ContentGroup {
             ) { item in
                 router.route(to: .item(item: item.snapshot))
             } topContent: { item in
-                ImageView(itemSelectorImageSource(for: item.snapshot))
-                    .image { image in
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(height: CinematicSelectionLayout.logoMaxHeight)
-                    }
-                    .placeholder { _ in
-                        EmptyView()
-                    }
-                    .failure {
-                        Text(item.displayTitle)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .font(.largeTitle)
-                            .fontWeight(.semibold)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                            .foregroundStyle(.primary)
-                    }
-                    .edgePadding(.horizontal)
+                // Helix TV: Plex-style info panel for the focused title
+                HelixHeroInfo(item: item.snapshot) {
+                    ImageView(itemSelectorImageSource(for: item.snapshot))
+                        .image { image in
+                            image
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                        }
+                        .placeholder { _ in
+                            EmptyView()
+                        }
+                        .failure {
+                            Text(item.snapshot.seriesName ?? item.displayTitle)
+                                .font(.largeTitle)
+                                .fontWeight(.bold)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                                .foregroundStyle(.white)
+                        }
+                }
+                .edgePadding(.horizontal)
             }
             .preference(
                 key: ContentGroupCustomizationKey.self,
@@ -199,7 +200,7 @@ final class CinematicSelectionContentGroupViewModel: ViewModel, WithRefresh {
 
 private enum CinematicSelectionLayout {
 
-    static let logoMaxHeight: CGFloat = 100
+    static let logoMaxHeight: CGFloat = 110
 }
 
 /// Helix TV: instant home screen — the hero paints from the saved rows too

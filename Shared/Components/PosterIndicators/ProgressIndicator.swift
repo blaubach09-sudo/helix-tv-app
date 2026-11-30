@@ -111,8 +111,8 @@ struct ProgressIndicator: View {
                     .padding(.horizontal, inset)
             }
 
-            // Badges sit above the bar so progress uses the full poster width.
-            compactProgressBar
+            // Helix TV: Plex-style inset bar on a dark track (the edge-hugging bar hid behind the corner radius)
+            progressBar
         }
     }
 
