@@ -115,6 +115,12 @@ extension ItemView {
                 if viewLayout.isLarge, isEnhanced {
                     background
                         .ignoresSafeArea()
+                } else if viewLayout.isLarge {
+                    // Helix TV: episode/season pages get the same clean color wash instead of
+                    // the system's see-through blur of whatever was behind them.
+                    HelixAmbientBackground(tint: HelixAmbient.tint(for: backgroundImageItem))
+                        .ignoresSafeArea()
+                        .accessibilityHidden(true)
                 }
 
                 Group {
