@@ -43,16 +43,25 @@ final class MediaPlaybackTransitions {
         }
 
         // AVKit may announce automatic PiP after the scene enters the background.
+        // Helix TV: the system PiP handoff can take well over 1.5 s on a busy phone.
+        // Pausing mid-handoff left the PiP window frozen until Play was pressed, so wait
+        // up to ~4 s and never pause while the handoff is still in progress.
         backgroundPause = Task { [weak mediaSession] in
-            for _ in 0 ..< 5 {
+            var waited = 0
+            while waited < 4000 || provider.isPiPTransitioning {
                 do {
-                    try await Task.sleep(for: .milliseconds(300))
+                    try await Task.sleep(for: .milliseconds(250))
                 } catch {
                     return
                 }
+                waited += 250
 
                 if provider.isPiPActive {
                     return
+                }
+
+                if waited >= 10000 {
+                    break
                 }
             }
 

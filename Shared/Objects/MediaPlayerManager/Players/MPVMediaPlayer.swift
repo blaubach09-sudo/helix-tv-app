@@ -557,24 +557,12 @@ extension MPVMediaPlayer: MediaPlayerPictureInPictureProviding {
         }
     }
 
-    private var canCarrySubtitlesInPiP: Bool {
-        player.subtitleTracks
-            .filter(\.isSelected)
-            .allSatisfy { track in
-                let capability = track.subtitleCapabilities?.supportsLiveText == true
-                    ? player.videoFeatureCapabilities.pictureInPictureSubtitles
-                    : player.videoFeatureCapabilities.nativeSubtitles
-
-                return capability.availability == .available
-            }
-    }
-
     var isPiPActive: Bool {
         player.pictureInPicture.isActive
     }
 
     var isPiPAvailable: Bool {
-        player.pictureInPicture.isPossible && !player.pictureInPicture.isTransitioning && canCarrySubtitlesInPiP
+        player.pictureInPicture.isPossible && !player.pictureInPicture.isTransitioning
     }
 
     var isPiPTransitioning: Bool {
@@ -592,12 +580,10 @@ extension MPVMediaPlayer: MediaPlayerPictureInPictureProviding {
     }
 
     private func updateAutomaticPiP() {
-        let supported = canCarrySubtitlesInPiP
-        player.pictureInPicture.allowsAutomaticStartFromInline = automaticPiPRequested && supported
-
-        if !supported, player.pictureInPicture.isActive {
-            player.pictureInPicture.stop()
-        }
+        // Helix TV: subtitles that can't be drawn in the PiP window no longer block PiP.
+        // Before, turning on captions silently disabled PiP, so leaving the app paused the
+        // show instead. Keep playing in PiP; captions return when the app is reopened.
+        player.pictureInPicture.allowsAutomaticStartFromInline = automaticPiPRequested
     }
 }
 
