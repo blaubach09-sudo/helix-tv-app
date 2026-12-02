@@ -32,6 +32,10 @@ protocol MediaPlayer: AnyObject, Observable {
     func setRate(_ rate: Double)
     func seek(_ request: PlaybackTimeline.Seek)
     func cancelSeek()
+
+    /// Helix TV: rebuild the audio output after iOS took the audio route away
+    /// (another app, a call, Siri, PiP handoff) so sound comes back without Play/Pause.
+    func recoverAudioOutput()
 }
 
 enum MediaPlaybackLocation {
@@ -41,6 +45,8 @@ enum MediaPlaybackLocation {
 }
 
 extension MediaPlayer {
+
+    func recoverAudioOutput() {}
 
     var playbackLocation: MediaPlaybackLocation {
         .local

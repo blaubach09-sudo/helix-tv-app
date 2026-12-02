@@ -191,6 +191,20 @@ final class NowPlayableObserver: MediaSessionObserver {
             }
             .store(in: &cancellables)
 
+        // Helix TV: after the app comes back (or PiP returns to full screen) the audio
+        // route may have been taken by another app while video kept running silently.
+        Notifications[.applicationWillEnterForeground]
+            .publisher
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.recoverAudioIfPlaying() }
+            .store(in: &cancellables)
+
+        NotificationCenter.default
+            .publisher(for: AVAudioSession.mediaServicesWereResetNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.recoverAudioIfPlaying() }
+            .store(in: &cancellables)
+
         Notifications[.avAudioSessionRouteChange]
             .publisher
             .receive(on: DispatchQueue.main)
@@ -500,12 +514,24 @@ final class NowPlayableObserver: MediaSessionObserver {
             do {
                 try startSession()
                 mediaSession?.setPlaybackRequestStatus(status: .playing)
+                mediaSession?.player?.recoverAudioOutput()
             } catch {
                 logger.error("Unable to reactivate audio session: \(error.localizedDescription)")
             }
 
         @unknown default:
             break
+        }
+    }
+
+    private func recoverAudioIfPlaying() {
+        guard ownsAudioSession, mediaSession?.playbackRequestStatus == .playing else { return }
+
+        do {
+            try startSession()
+            mediaSession?.player?.recoverAudioOutput()
+        } catch {
+            logger.warning("Unable to recover audio: \(error.localizedDescription)")
         }
     }
 

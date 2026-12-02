@@ -149,6 +149,13 @@ extension MPVMediaPlayer: VideoMediaPlayer {
         player.stop()
     }
 
+    func recoverAudioOutput() {
+        guard loadedItem != nil, !observedPaused else { return }
+
+        // Same thing Play/Pause was doing by accident: reopen mpv's audio output.
+        player.executeCommand("ao-reload")
+    }
+
     func seek(_ request: PlaybackTimeline.Seek) {
         guard loadedItem != nil, player.isSeekable || player.state == .ended else {
             mediaSession?.playerDidCompleteSeek(request, position: nil, from: self)
