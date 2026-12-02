@@ -67,6 +67,9 @@ final class MPVMediaPlayer {
     private var appliedSubtitleOffsets: [MPVSubtitleRole: Duration] = [:]
 
     @ObservationIgnored
+    private var audioRecoveryTask: Task<Void, Never>?
+
+    @ObservationIgnored
     private var automaticPiPRequested = false
     #if os(iOS)
     @ObservationIgnored
@@ -152,8 +155,31 @@ extension MPVMediaPlayer: VideoMediaPlayer {
     func recoverAudioOutput() {
         guard loadedItem != nil, !observedPaused else { return }
 
-        // Same thing Play/Pause was doing by accident: reopen mpv's audio output.
-        player.executeCommand("ao-reload")
+        audioRecoveryTask?.cancel()
+        audioRecoveryTask = Task { @MainActor [weak self] in
+            // Coming back from PiP, the video surface re-attaches after the app is already
+            // in the foreground, and that re-attach is what drops the sound. Wait for the PiP
+            // handoff to finish and the picture to settle, then do the same Pause → Play that
+            // was fixing it by hand.
+            for _ in 0 ..< 30 {
+                guard let self, !Task.isCancelled else { return }
+
+                if !isPiPActive, !isPiPTransitioning {
+                    break
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+
+            try? await Task.sleep(for: .milliseconds(500))
+
+            guard let self, !Task.isCancelled, loadedItem != nil, !observedPaused else { return }
+
+            pause()
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled, loadedItem != nil else { return }
+
+            play()
+        }
     }
 
     func seek(_ request: PlaybackTimeline.Seek) {
