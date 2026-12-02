@@ -19,20 +19,11 @@ extension SeriesEpisodeContentGroup {
         @FocusState
         private var focusedSeason: PagingLibraryViewModel<EpisodeLibrary>.ID?
 
-        @Router
-        private var router
-
         let seasons: [PagingLibraryViewModel<EpisodeLibrary>]
         let preferredSelection: PagingLibraryViewModel<EpisodeLibrary>.ID?
 
         private var selectedSeason: PagingLibraryViewModel<EpisodeLibrary>? {
             seasons.first { $0.id == selection }
-        }
-
-        private func openEpisodes(
-            for season: PagingLibraryViewModel<EpisodeLibrary>
-        ) {
-            router.route(to: .library(library: season.library))
         }
 
         /// Helix TV: a season page already lists every episode right below, so the heading is just a
@@ -60,19 +51,34 @@ extension SeriesEpisodeContentGroup {
 
         @ContentBuilder
         var largeView: some View {
-            ScrollView(.horizontal) {
-                SelectionTrack(
-                    seasons,
-                    selection: selection,
-                    focus: $focusedSeason
-                ) { season in
-                    openEpisodes(for: season)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    SelectionTrack(
+                        seasons,
+                        selection: selection,
+                        focus: $focusedSeason
+                    ) { season in
+                        // Helix TV: clicking a season tab switches the episode row in place (Plex),
+                        // instead of opening a grid of identical season posters.
+                        selection = season.id
+                    }
+                    .controlSize(.large)
+                    .edgePadding(.horizontal)
                 }
-                .controlSize(.large)
-                .edgePadding(.horizontal)
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+                .onAppear {
+                    // Helix TV: open on the season being watched (Season 38), not on "Specials"
+                    if let target = selection ?? preferredSelection {
+                        proxy.scrollTo(target, anchor: .center)
+                    }
+                }
+                .onChange(of: selection) { _, newValue in
+                    if let newValue, focusedSeason == nil {
+                        withAnimation { proxy.scrollTo(newValue, anchor: .center) }
+                    }
+                }
             }
-            .scrollIndicators(.hidden)
-            .scrollClipDisabled()
             .focusSection()
             .defaultFocus(
                 $focusedSeason,

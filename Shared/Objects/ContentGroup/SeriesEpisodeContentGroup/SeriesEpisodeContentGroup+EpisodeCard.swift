@@ -74,6 +74,21 @@ extension SeriesEpisodeContentGroup {
                         posterDisplayType: .landscape
                     )
                 }
+                .overlay(alignment: .topTrailing) {
+                    // Helix TV: Plex-style "E12" badge so the episode number reads at a glance
+                    if let number = episode.indexNumber {
+                        Text("E\(number)")
+                            .font(.caption)
+                            .fontWeight(.bold)
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 6))
+                            .padding(10)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .contentShape(.contextMenuPreview, Rectangle())
                 .subtleShadow()
                 .matchedTransitionSource(id: "item", in: namespace)
